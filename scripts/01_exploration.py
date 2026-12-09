@@ -21,9 +21,9 @@ pd.set_option("display.width", 200); pd.set_option("display.max_columns", 30); p
 # Répartition des classes, aperçu des images, conditions de prise de vue.
 
 # Config du groupe : lue dans projet.env (passée par job.ps1 / local.ps1)
-HF_ORG = os.environ.get("HF_ORG", "datalab-comp-ynov")   # défini dans projet.env
+HF_ORG = os.environ.get("HF_ORG", "ynov")   # défini dans projet.env
 GROUPE = os.environ.get("GROUPE", "groupeA")       # défini dans projet.env
-MODEL_ID = f"{HF_ORG}/s02-maladies-feuilles-{GROUPE}"
+MODEL_ID = f"{HF_ORG}/datalab-s02-maladies-feuilles-{GROUPE}"
 DATASET_ID = "AI-Lab-Makerere/beans"
 CHECKPOINT = "google/vit-base-patch16-224"
 GITHUB_REPO = f"Ynov-DataLab-Comp/s02-maladies-feuilles-{GROUPE}"   # repo du groupe (public) pour lire test_images/

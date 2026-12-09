@@ -3,6 +3,7 @@
 # dependencies = [
 #     "accelerate",
 #     "datasets",
+#     "huggingface_hub",
 #     "numpy",
 #     "protobuf",
 #     "scikit-learn",
@@ -23,12 +24,19 @@ import os
 # Fine-tuning de `google/vit-base-patch16-224` avec le Trainer. `ColorJitter` = robustesse à la lumière.
 
 # Config du groupe : lue dans projet.env (passée par job.ps1 / local.ps1)
-HF_ORG = os.environ.get("HF_ORG", "datalab-comp-ynov")   # défini dans projet.env
+HF_ORG = os.environ.get("HF_ORG", "ynov")   # défini dans projet.env
 GROUPE = os.environ.get("GROUPE", "groupeA")       # défini dans projet.env
-MODEL_ID = f"{HF_ORG}/s02-maladies-feuilles-{GROUPE}"
+MODEL_ID = f"{HF_ORG}/datalab-s02-maladies-feuilles-{GROUPE}"
 DATASET_ID = "AI-Lab-Makerere/beans"
 CHECKPOINT = "google/vit-base-patch16-224"
 GITHUB_REPO = f"Ynov-DataLab-Comp/s02-maladies-feuilles-{GROUPE}"   # repo du groupe (public) pour lire test_images/
+
+# Création des repos dans le resource group Ynov du labo (sinon le Hub refuse l'écriture)
+from huggingface_hub import create_repo
+RESOURCE_GROUP_ID = os.environ.get("RESOURCE_GROUP_ID") or None
+def creer_repo(repo_id, repo_type="model"):
+    create_repo(repo_id, repo_type=repo_type, exist_ok=True, resource_group_id=RESOURCE_GROUP_ID)
+creer_repo(MODEL_ID)
 
 from datasets import load_dataset
 ds = load_dataset(DATASET_ID)
