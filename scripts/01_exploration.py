@@ -4,55 +4,103 @@
 #     "datasets",
 #     "matplotlib",
 #     "pandas",
+#     "pillow",
 # ]
 # ///
-
-# S02 · Maladies des feuilles de plantes · Exploration des données
-# Lancer en LOCAL (lit les fichiers du repo) : tâche VS Code "Local : lancer un script"
-#   ou  .\local.ps1 -Script scripts\01_exploration.py
+#
+# =====================================================================================
+#  S02 · Maladies des feuilles · SCRIPT 01 : EXPLORATION DES IMAGES
+#  Niveau d'aide : MOYEN (on explique quoi et pourquoi, on donne les fonctions à utiliser,
+#                  mais c'est à toi d'écrire le code)
+# =====================================================================================
+#
+#  OBJECTIF : savoir ce qu'il y a dans le dataset : combien d'images, quelles classes,
+#  à quoi ressemblent les photos (fond, lumière, cadrage). Ça servira à expliquer
+#  les limites du modèle plus tard.
+#
+#  OÙ LE LANCER : en LOCAL     .\local.ps1 -Script scripts\01_exploration.py
+#
+#  RAPPEL : fais les blocs dans l'ordre, remplace les "None", relance après chaque bloc.
+#
+#  DOC UTILE :
+#   - Le dataset : https://huggingface.co/datasets/AI-Lab-Makerere/beans
+#   - Datasets d'images : https://huggingface.co/docs/datasets/image_load
+#   - Cours HF, vision : https://huggingface.co/learn/computer-vision-course/unit0/welcome/welcome
+# =====================================================================================
 
 import os
-import matplotlib
-matplotlib.use("Agg")   # pas d'écran : les figures sont enregistrées en fichiers
-import pandas as pd
-pd.set_option("display.width", 200); pd.set_option("display.max_columns", 30); pd.set_option("display.max_colwidth", 80)
 
-# 01 · Exploration des images
-# Répartition des classes, aperçu des images, conditions de prise de vue.
 
-# Config du groupe : lue dans projet.env (passée par job.ps1 / local.ps1)
-HF_ORG = os.environ.get("HF_ORG", "ynov")   # défini dans projet.env
-GROUPE = os.environ.get("GROUPE", "groupeA")       # défini dans projet.env
-MODEL_ID = f"{HF_ORG}/datalab-s02-maladies-feuilles-{GROUPE}"
+def verifier(condition, message_si_pas_bon, message_si_bon):
+    if not condition:
+        raise SystemExit(f"\n❌ PAS ENCORE BON : {message_si_pas_bon}\n")
+    print(f"✅ {message_si_bon}")
+
+
 DATASET_ID = "AI-Lab-Makerere/beans"
-CHECKPOINT = "google/vit-base-patch16-224"
-GITHUB_REPO = f"Ynov-DataLab-Comp/s02-maladies-feuilles-{GROUPE}"   # repo du groupe (public) pour lire test_images/
 
-from datasets import load_dataset
-ds = load_dataset(DATASET_ID)
-if "labels" != "label":
-    ds = ds.rename_column("labels", "label")
-LABELS = ds["train"].features["label"].names
-print(ds); print(LABELS)
 
-# Répartition des classes
+# =====================================================================================
+# BLOC 1 · Charger le dataset et lire les noms des classes
+# =====================================================================================
+# QUOI : charger le dataset avec load_dataset (bibliothèque datasets).
+#        La colonne des classes s'appelle "labels" (avec un s). Renomme-la en "label",
+#        c'est le nom que le Trainer attend dans le script 02.
+# POURQUOI : les classes sont stockées comme des nombres (0, 1, 2). Les vrais noms sont
+#        dans les "features" du dataset : ds["train"].features["label"].names
+#
+# FONCTIONS : load_dataset(...), ds.rename_column(ancien, nouveau)
 
-import pandas as pd
-pd.DataFrame({k: pd.Series(ds[k]["label"]).map(dict(enumerate(LABELS))).value_counts() for k in ds})
+ds = None      # TODO
+LABELS = None  # TODO : la liste des noms de classes
 
-# Aperçu : 4 images par classe
+verifier(ds is not None and "label" in ds["train"].column_names,
+         'Bloc 1 : charge le dataset dans ds et renomme "labels" en "label".',
+         "Bloc 1 : dataset chargé")
+verifier(LABELS is not None and len(LABELS) == 3,
+         "Bloc 1 : récupère la liste des 3 noms de classes dans LABELS.",
+         f"Bloc 1 : classes = {LABELS}")
+print(ds)
 
+
+# =====================================================================================
+# BLOC 2 · Répartition des classes dans chaque split
+# =====================================================================================
+# QUOI : un tableau avec, pour train / validation / test, le nombre d'images par classe.
+# POURQUOI : si une maladie est rare, le modèle la reconnaîtra mal ; il faut le savoir.
+#
+# FONCTIONS : pd.Series(ds[split]["label"]).value_counts()
+#             pd.DataFrame({...}) pour mettre les 3 splits côte à côte
+
+repartition = None  # TODO
+
+verifier(repartition is not None, "Bloc 2 : calcule le tableau repartition.", "Bloc 2 : répartition calculée")
+print(repartition)
+
+
+# =====================================================================================
+# BLOC 3 · Grille d'images : 4 exemples par classe
+# =====================================================================================
+# QUOI : une figure de 3 lignes (une par classe) x 4 colonnes, enregistrée dans
+#        docs/figures/apercu_classes.png (elle ira dans le mémoire).
+# POURQUOI : regarder les photos montre les conditions de prise de vue (terrain en Ouganda,
+#        fonds variés, lumière naturelle). Le modèle risque d'échouer sur des photos très différentes.
+#
+# FONCTIONS : plt.subplots(3, 4) renvoie (fig, axes) ; axes[ligne, colonne].imshow(image)
+#             ds["train"][i]["image"] est une image PIL ; ax.axis("off") ; ax.set_title(...)
+#             plt.savefig(chemin)
+# ASTUCE : pour trouver les indices des images de la classe c :
+#             [i for i, l in enumerate(ds["train"]["label"]) if l == c][:4]
+
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-fig, axes = plt.subplots(len(LABELS), 4, figsize=(12, 2.6 * len(LABELS)))
-labels_train = ds["train"]["label"]
-for c, name in enumerate(LABELS):
-    idx = [k for k, l in enumerate(labels_train) if l == c][:4]
-    for j, k in enumerate(idx):
-        axes[c, j].imshow(ds["train"][k]["image"]); axes[c, j].axis("off")
-    axes[c, 0].set_title(name, loc="left")
-plt.tight_layout(); plt.savefig("docs/figures/apercu_classes.png", dpi=110)
 
-# Observations (→ `docs/analyse.md`)
-# - Équilibre des classes :
-# - Fonds / lumière / cadrage :
-# - Ce qui risque de poser problème sur des photos réelles :
+FIGURE = "docs/figures/apercu_classes.png"
+# TODO
+
+
+verifier(os.path.exists(FIGURE), f"Bloc 3 : enregistre la grille dans {FIGURE}.", f"Bloc 3 : grille enregistrée ({FIGURE})")
+
+print("\n🎉 Exploration terminée. Ouvre la grille, et note dans docs/analyse.md :")
+print("   équilibre des classes, conditions de prise de vue, risques sur des photos réelles.")
